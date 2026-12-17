@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// Main Soulseek P2P client coordinating the central server connection,
 /// incoming peer listener, P2P sessions, distributed search, chat, browsing, and transfers.

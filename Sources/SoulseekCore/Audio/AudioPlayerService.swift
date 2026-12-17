@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import Observation
 #if os(iOS)
 import MediaPlayer
 import UIKit
