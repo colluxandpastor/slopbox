@@ -1,0 +1,61 @@
+name: iOS Build & Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Print Toolchain Versions
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Run SoulseekCore Unit Tests
+        run: swift test
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build iSeeker (iOS Device Release, Unsigned)
+        run: |
+          xcodebuild build \
+            -project iSeeker.xcodeproj \
+            -scheme iSeeker \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package Unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/iSeeker.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Expected app bundle not found at $APP_PATH"
+            exit 1
+          fi
+          mkdir -p ipa_staging/Payload
+          cp -R "$APP_PATH" ipa_staging/Payload/
+          (cd ipa_staging && zip -r -q ../iSeeker-unsigned.ipa Payload)
+          ls -lh iSeeker-unsigned.ipa
+
+      - name: Upload iSeeker.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iSeeker-unsigned-ipa
+          path: iSeeker-unsigned.ipa
+          retention-days: 30
